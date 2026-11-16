@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The Invisible Staircase — Yutong Chen</title>
+<style>
+:root{color-scheme:light;--ink:#181d23;--paper:#f6f5f2;--accent:#ce5037}
+*{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#181d23;font-family:Inter,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;display:block;width:100vw;height:100vh}
+#controls{position:fixed;right:25px;top:25px;display:flex;gap:7px;z-index:10;align-items:center}
+button{appearance:none;border:1px solid #c4c4c2;background:#ffffffbb;color:#25272c;border-radius:30px;padding:9px 13px;cursor:pointer;font:500 11px/1.1 ui-monospace,Menlo,monospace;letter-spacing:.05em;backdrop-filter:blur(10px)}button:hover,button.active{background:#181d23;color:white;border-color:#181d23}
+#dataStatus{position:fixed;bottom:17px;right:22px;max-width:300px;color:#596069;background:#f6f5f2ce;border-radius:9px;padding:8px 11px;font:10px/1.4 ui-monospace,Menlo,monospace;z-index:10;pointer-events:none}
+#file{display:none}
+@media(max-width:700px){#controls{top:9px;right:7px;gap:3px;flex-wrap:wrap;justify-content:end;max-width:70vw}button{font-size:9px;padding:7px 8px}#dataStatus{font-size:9px;max-width:55vw}}
+</style>
+</head>
+<body>
+<canvas id="viz" aria-label="Animated animal-shaped particles morphing into London's rail network based on TfL Open Data when loaded"></canvas>
+<div id="controls"><button id="play" class="active">PAUSE</button><button data-animal="0">PIGEON</button><button data-animal="1">HORSE</button><button data-animal="2">FOX</button><button data-animal="3">RAVEN</button><button id="loadData">RETRY TfL</button><button id="import">IMPORT JSON</button><input type="file" id="file" accept=".json,application/json" /></div>
+<div id="dataStatus">Connecting to TfL Open Data…</div>
+<script>
+'use strict';
+// The Invisible Staircase | Yutong Chen | Imperial Data for Humanity application.
+// TfL network is fetched live from TfL Unified API; if network requests fail, the animation
+// uses an explicitly marked ABSTRACT PREVIEW network (not TfL data). This separation is intentional.
+const C=document.getElementById('viz'),g=C.getContext('2d',{alpha:false}),S=document.getElementById('dataStatus');
+const creatureNames=['PIGEON','HORSE','FOX','RAVEN'];
+const creatureLens=['EVERYDAY MOVEMENT','THE HISTORY OF MOVEMENT','ADAPTATION & THE CITY','OBSERVATION & MEMORY'];
+const phrases=['A connected city is not always an accessible city.','Movement has a history. So do its barriers.','Every journey negotiates a different city.','Who can move freely through this network?'];
+const sub=['The city, seen from above.','The city, inherited through time.','The city, navigated differently.','The city, seen through another perspective.'];
+const colors={'bakerloo':'#8a6350','central':'#dc4b4d','circle':'#b69b22','district':'#57916f','hammersmith-city':'#d58ba4','jubilee':'#717c86','metropolitan':'#954f8d','northern':'#3d454a','piccadilly':'#4468b3','victoria':'#59a1cf','waterloo-city':'#74b7b4'};
+let paused=false,t0=performance.now(),pauseT=0,forced=-1,stations=[],lines=[],dataReady=false,dataError='';
+let W=0,H=0,dpr=1,maskPixels=[];const slots=[];
+const fract=v=>v-Math.floor(v),hash=n=>fract(Math.sin(n*127.1+13.77)*43758.5453);
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);C.width=Math.round(W*dpr);C.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);buildMask();}
+// Canonical specimen silhouette shapes; particles are sampled from actual vector geometry.
+function drawSilhouette(ctx,type,cx,cy,sc){ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);ctx.fillStyle='#111';
+const fill=p=>{ctx.beginPath();p(ctx);ctx.fill()};
+if(type===0){ // pigeon in flight
+fill(p=>{p.moveTo(-230,45);p.quadraticCurveTo(-251,32,-250,15);p.lineTo(-213,14);p.quadraticCurveTo(-198,-27,-158,-30);p.quadraticCurveTo(-137,-49,-110,-49);p.quadraticCurveTo(-40,-75,9,-67);p.quadraticCurveTo(84,-152,159,-181);p.quadraticCurveTo(112,-121,72,-69);p.quadraticCurveTo(154,-104,222,-114);p.quadraticCurveTo(173,-43,90,15);p.quadraticCurveTo(145,56,231,71);p.quadraticCurveTo(136,94,49,75);p.quadraticCurveTo(13,111,-14,129);p.quadraticCurveTo(-52,101,-89,75);p.quadraticCurveTo(-147,101,-175,71);p.quadraticCurveTo(-198,49,-230,45);});
+fill(p=>{p.ellipse(-190,-27,30,31,-.1,0,Math.PI*2)});
+}else if(type===1){ // horse, side profile
+fill(p=>{p.ellipse(-8,3,157,64,-0.07,0,Math.PI*2)});
+fill(p=>{p.moveTo(57,-29);p.lineTo(104,-131);p.lineTo(120,-138);p.lineTo(173,-119);p.lineTo(190,-88);p.lineTo(172,-65);p.lineTo(140,-66);p.lineTo(112,-49);p.lineTo(78,24);p.closePath()});
+fill(p=>{p.moveTo(143,-115);p.lineTo(141,-168);p.lineTo(160,-129);p.lineTo(176,-158);p.lineTo(172,-113);p.closePath()});
+fill(p=>{p.moveTo(-151,-16);p.quadraticCurveTo(-230,18,-247,91);p.quadraticCurveTo(-237,114,-228,119);p.quadraticCurveTo(-223,67,-129,46);p.closePath()});
+fill(p=>{p.moveTo(-112,49);p.lineTo(-103,165);p.lineTo(-83,165);p.lineTo(-67,64);p.closePath()});
+fill(p=>{p.moveTo(-60,49);p.lineTo(-54,169);p.lineTo(-36,169);p.lineTo(-20,70);p.closePath()});
+fill(p=>{p.moveTo(83,46);p.lineTo(94,168);p.lineTo(111,168);p.lineTo(117,57);p.closePath()});
+fill(p=>{p.moveTo(118,42);p.lineTo(139,169);p.lineTo(157,169);p.lineTo(144,30);p.closePath()});
+}else if(type===2){ // fox with geometric brush tail
+fill(p=>{p.ellipse(4,19,127,57,-.04,0,Math.PI*2)});
+fill(p=>{p.moveTo(82,-1);p.quadraticCurveTo(120,-54,154,-65);p.lineTo(160,-125);p.lineTo(188,-82);p.lineTo(213,-122);p.lineTo(222,-57);p.lineTo(260,-32);p.quadraticCurveTo(258,-7,210,-1);p.lineTo(155,-19);p.lineTo(103,44);p.closePath()});
+fill(p=>{p.moveTo(-96,-15);p.quadraticCurveTo(-169,-33,-219,-93);p.quadraticCurveTo(-261,-115,-294,-90);p.quadraticCurveTo(-285,13,-201,74);p.quadraticCurveTo(-148,87,-101,42);p.closePath()});
+fill(p=>{p.moveTo(-75,50);p.lineTo(-65,158);p.lineTo(-44,158);p.lineTo(-28,55);p.closePath()});
+fill(p=>{p.moveTo(64,47);p.lineTo(76,159);p.lineTo(98,159);p.lineTo(103,47);p.closePath()});
+}else{ // raven — distinct long-beaked winged silhouette
+fill(p=>{p.moveTo(-270,5);p.lineTo(-206,-15);p.quadraticCurveTo(-200,-62,-167,-69);p.quadraticCurveTo(-125,-85,-95,-49);p.quadraticCurveTo(-4,-75,27,-43);p.quadraticCurveTo(72,-161,194,-189);p.quadraticCurveTo(173,-114,124,-62);p.quadraticCurveTo(193,-100,263,-111);p.quadraticCurveTo(202,-12,108,24);p.quadraticCurveTo(122,55,186,95);p.quadraticCurveTo(127,79,84,54);p.quadraticCurveTo(110,116,162,160);p.quadraticCurveTo(78,136,22,84);p.quadraticCurveTo(-41,90,-91,52);p.quadraticCurveTo(-154,94,-191,42);p.lineTo(-270,5);});
+fill(p=>{p.ellipse(-179,-64,25,26,0,0,6.283)});
+}
+ctx.restore();}
+function buildMask(){maskPixels=[];const off=document.createElement('canvas');off.width=900;off.height=520;const q=off.getContext('2d');
+for(let a=0;a<4;a++){q.clearRect(0,0,900,520);drawSilhouette(q,a,460,255,1.04);const dat=q.getImageData(0,0,900,520).data;let pts=[];let step=6;
+for(let y=12;y<520-12;y+=step){for(let x=12;x<900-12;x+=step){let k=(y*900+x)*4;if(dat[k+3]>80&&hash(x*1.17+y*2.19)>0.13){pts.push([(x-450)/900,(y-260)/520,hash(x+y*22)]);}}}
+maskPixels.push(pts);}}
+function fmt(n){return String(n).padStart(2,'0')}
+function normStops(items){const uniq=new Map(); for(const s of items){const lat=+s.lat,lon=+s.lon;if(Number.isFinite(lat)&&Number.isFinite(lon)&&lat>51.1&&lat<52&&lon>-.9&&lon<.7){let k=s.id||s.naptanId||s.commonName; if(k&&!uniq.has(k))uniq.set(k,{id:k,name:s.commonName||s.name||'',lat,lon,accessibilitySummary:s.accessibilitySummary||''});}}return [...uniq.values()];}
+async function loadTfL(){S.textContent='Connecting to TfL Unified API…';dataReady=false;dataError='';try{
+const get=async u=>{const controller=new AbortController(),to=setTimeout(()=>controller.abort(),9000);try{const r=await fetch(u,{signal:controller.signal});if(!r.ok)throw Error(r.status);return await r.json();}finally{clearTimeout(to)}};
+const root='https://api.tfl.gov.uk';const [allStops,tubeLines]=await Promise.all([get(root+'/StopPoint/Mode/tube'),get(root+'/Line/Mode/tube')]);
+if(!Array.isArray(allStops)||!Array.isArray(tubeLines))throw Error('Unexpected TfL response');
+const st=normStops(allStops);if(st.length<35)throw Error('Too few valid station coordinates');
+const ids=tubeLines.map(x=>x.id).filter(x=>colors[x]);let routes=await Promise.allSettled(ids.map(async id=>({id,data:await get(root+'/Line/'+id+'/Route/Sequence/outbound')})));
+let lineShapes=[];for(const r of routes){if(r.status!=='fulfilled')continue;const id=r.value.id,ss=r.value.data.stations||[];const points=ss.filter(p=>Number.isFinite(+p.lat)&&Number.isFinite(+p.lon)).map(p=>({lat:+p.lat,lon:+p.lon,id:p.id||p.stationId}));if(points.length>=2)lineShapes.push({id,points});}
+if(!lineShapes.length)throw Error('No route geometry returned');
+stations=st;lines=lineShapes;dataReady=true;
+const withSummary=st.filter(x=>x.accessibilitySummary).length;S.textContent=`TfL LIVE • ${st.length} station coordinates • ${lines.length} line sequences • ${withSummary} accessibility summaries. Route segments are schematic straight joins.`;
+}catch(e){dataError=String(e.message||e);stations=[];lines=[];S.textContent='ABSTRACT PREVIEW — TfL data unavailable ('+dataError+'). No station accessibility claims are shown.';}}
+const previewPaths=[[[.03,.18],[.18,.25],[.36,.12],[.56,.34],[.84,.25],[1,.48]],[[.1,.87],[.26,.68],[.48,.72],[.68,.38],[.9,.48]],[[.04,.44],[.28,.55],[.44,.46],[.65,.64],[.93,.74]],[[.24,.02],[.31,.29],[.46,.5],[.56,.71],[.7,.96]],[[.02,.78],[.29,.84],[.55,.42],[.84,.04]]];
+function project(lat,lon,x0,y0,w,h){return [x0+clamp((lon+.65)/1.02)*w,y0+clamp((51.77-lat)/.56)*h];}
+function geometry(){let x0=W*.40,y0=H*.16,w=W*.54,h=H*.72;if(dataReady){const l=lines.map(line=>({name:line.id,color:colors[line.id]||'#a5a6ab',pts:line.points.map(p=>project(p.lat,p.lon,x0,y0,w,h))}));const st=stations.map(p=>({...p,p:project(p.lat,p.lon,x0,y0,w,h)}));return {routes:l,st};}
+const paths=previewPaths.map((ar,i)=>({name:'illustrative-'+i,color:Object.values(colors)[i*2]||'#aa9996',pts:ar.map(p=>[x0+p[0]*w,y0+p[1]*h])}));return {routes:paths,st:[]};}
+function lineSamples(routes){const pts=[];for(const line of routes){for(let i=1;i<line.pts.length;i++){let a=line.pts[i-1],b=line.pts[i],d=Math.hypot(a[0]-b[0],a[1]-b[1]);for(let n=0;n<Math.floor(d/9)+1;n++){let t=n/(Math.floor(d/9)+1);pts.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),line.color]);}}}return pts;}
+function typography(txt,x,y,size,weight='400',color='#20242a',family='Arial'){g.fillStyle=color;g.font=`${weight} ${size}px ${family}`;g.fillText(txt,x,y);}
+function wrapText(s,max=46){const out=[],words=s.split(' ');let line='';for(const w of words){if((line+' '+w).trim().length>max){out.push(line);line=w}else line=(line+' '+w).trim()}out.push(line);return out;}
+function draw(timestamp){if(!paused){const time=(timestamp-t0)/1000;const total=25.2;let sec=((time%total)+total)%total;const idx=forced>=0?forced:Math.min(3,Math.floor(sec/6.3));const local=forced>=0?sec%6.3:sec-idx*6.3;
+const morph=ease((local-2.9)/2.25),reveal=ease(local/1.2),pos=idx;
+let base='#f7f6f3';g.fillStyle=base;g.fillRect(0,0,W,H);const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#faf9f6');bg.addColorStop(.65,'#f5f4f0');bg.addColorStop(1,'#eeede9');g.fillStyle=bg;g.fillRect(0,0,W,H);
+// restrained paper grain, algorithmically fixed
+for(let i=0;i<700;i++){const xx=hash(i*11)*W,yy=hash(i*17)*H;g.fillStyle=`rgba(38,44,49,${.012+hash(i*19)*.015})`;g.fillRect(xx,yy,.9,.9);}
+const {routes,st}=geometry(),all=lineSamples(routes);const len=all.length||1;
+// abstract map appears behind creature; data-driven only if TfL fetch succeeded
+for(const [li,line] of routes.entries()) {const op=.075+ .47*morph;g.strokeStyle=hexAlpha(line.color,op);g.lineWidth=1.3+(li%3)*.2;g.beginPath();line.pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();}
+for(let i=0;i<st.length;i++){const p=st[i];g.fillStyle='rgba(80,86,90,'+(.09+.37*morph)+')';g.beginPath();g.arc(p.p[0],p.p[1],1.4+2.8*morph,0,Math.PI*2);g.fill();}
+const specimen=maskPixels[idx]||[];
+// blend animal specimen into route network particles via matched indices
+const scale=Math.min(W/1600,H/830)*1.08;const cx=W*.62,cy=H*.50;const N=Math.min(2550,Math.max(1200,specimen.length));
+for(let i=0;i<N;i++){const a=specimen[(i*7)%specimen.length];if(!a)continue;const b=all[(i*5)%len]||[cx,cy,'#a0aaa9'];let px=cx+a[0]*930*scale,py=cy+a[1]*475*scale;
+const jitter=4*Math.sin(time*.72+i*1.8),off=1.7*Math.cos(i*2.1+time*1.1);px+=jitter;py+=off;
+const drift=(1-morph)*Math.sin(i*.12+time*1.2)*2.2;
+const destX=b[0]+Math.cos(i*2.73+time*.7)*10, destY=b[1]+Math.sin(i*3.19+time*.6)*8;
+px=lerp(px,destX,morph)+drift;py=lerp(py,destY,morph);const size=(hash(i*2.7)>.91?5.2:hash(i*4.2)>.55?2.5:1.4)*(1-.32*morph)*scale;
+const alpha=(.12+hash(i*4.9)*.55)*reveal;g.fillStyle=morph>.65&&hash(i*1.9)>.54?hexAlpha(b[2],alpha):`rgba(41,49,57,${alpha})`;
+if(i%13===0){g.font=`${Math.max(6,size*2.2)}px monospace`;g.fillText(['+','·','░','/','0','1'][i%6],px,py);}else g.fillRect(px,py,size,size);
+}
+// Some faint transport lines extending outside, layered to link forms
+const accent=Object.values(colors)[idx*2]||'#d54f39';g.strokeStyle=hexAlpha(accent,.22*morph);g.lineWidth=1;for(let j=0;j<7;j++){const y=H*(.2+j*.092);g.beginPath();g.moveTo(W*.43,y);g.bezierCurveTo(W*.63,y+24,W*.65,y-38,W*.98,y+13);g.stroke();}
+const fs=Math.min(W/1500,H/800);const unit=Math.max(.6,fs);const left=Math.max(28,W*.07),top=Math.max(55,H*.18);
+typography('DATA FOR HUMANITY   /   EXPERIMENTAL DATA ART',left,top,11*unit,'600','#7a7c79','monospace');
+typography('THE INVISIBLE',left,top+69*unit,Math.max(26,51*unit),'300','#171d24');
+typography('STAIRCASE',left,top+125*unit,Math.max(26,51*unit),'300','#171d24');
+let yy=top+205*unit;typography(fmt(idx+1)+'   /   '+creatureNames[idx],left,yy,14*unit,'700',accent,'monospace');
+typography(creatureLens[idx],left,yy+30*unit,12*unit,'500','#626a6e','monospace');
+const words=wrapText(phrases[idx],36);for(let n=0;n<words.length;n++)typography(words[n],left,yy+86*unit+n*29*unit,20*unit,'400','#323942');
+const footY=H-Math.max(52,77*unit);g.fillStyle='#a9a9a7';g.fillRect(left,footY-21*unit,Math.min(W*.27,390*unit),1);typography('ARTISTIC METAPHOR   →   RAIL NETWORK',left,footY,10*unit,'600','#6e767b','monospace');
+typography(dataReady?'TfL UNIFIED API  /  RAIL STATIONS + LINE SEQUENCES':'ILLUSTRATIVE PREVIEW  /  CONNECT TfL FOR LIVE DATA',left,footY+25*unit,9.5*unit,'400','#888c8e','monospace');
+// data story callout appears after transformation
+if(morph>.12){const x=Math.max(W*.69,Math.min(W-400*unit,W*.72)),y=H*.73;g.globalAlpha=morph;g.fillStyle='rgba(250,250,247,.88)';g.fillRect(x-20*unit,y-33*unit,295*unit,110*unit);typography('CONNECTED ≠ ACCESSIBLE',x,y,14*unit,'700','#323942','monospace');typography('Street → platform ≠ street → train',x,y+24*unit,10*unit,'400','#697078','monospace');typography('Status varies by station and journey.',x,y+45*unit,10*unit,'400','#697078','monospace');g.globalAlpha=1;}
+// chapter progression
+for(let i=0;i<4;i++){const ww=Math.min(64,W*.05),xx=W*.69+i*(ww+13);g.fillStyle=i===idx?accent:'#d4d3cf';g.fillRect(xx,H-40,ww,2.3);}
+// annotation at lower right
+const status=dataReady?'LIVE NETWORK GEOMETRY':'PREVIEW: NOT VALIDATED TfL DATA';typography(status,W*.71,H-56,9*unit,'500','#8b8e8a','monospace');
+}
+requestAnimationFrame(draw);}
+function hexAlpha(h,a){h=h.replace('#','');const v=parseInt(h,16);return `rgba(${(v>>16)&255},${(v>>8)&255},${v&255},${clamp(a)})`}
+function setPause(v){if(v&&!paused)pauseT=performance.now();if(!v&&paused)t0+=performance.now()-pauseT;paused=v;document.getElementById('play').textContent=paused?'PLAY':'PAUSE';}
+document.getElementById('play').onclick=()=>setPause(!paused);
+for(let b of document.querySelectorAll('[data-animal]')){b.addEventListener('click',()=>{forced=+b.dataset.animal;t0=performance.now();setPause(false);document.querySelectorAll('[data-animal]').forEach(x=>x.classList.toggle('active',x===b));});}
+document.getElementById('loadData').onclick=loadTfL;
+document.getElementById('import').onclick=()=>document.getElementById('file').click();
+document.getElementById('file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text()); if(Array.isArray(obj)){const n=normStops(obj);if(n.length>30){stations=n;S.textContent=`Imported ${n.length} station points. Route sequences unavailable. Station markers only.`;dataReady=false;}}else if(Array.isArray(obj.stations)&&Array.isArray(obj.lines)){stations=normStops(obj.stations);lines=obj.lines;dataReady=stations.length>20&&lines.length>0;S.textContent=dataReady?'Imported TfL-format network JSON':'JSON does not contain valid data';}else{S.textContent='Unsupported JSON format';}}catch(err){S.textContent='Invalid JSON: '+err.message}};
+addEventListener('resize',resize);resize();loadTfL();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
