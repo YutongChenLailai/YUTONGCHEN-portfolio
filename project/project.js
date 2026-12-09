@@ -18,7 +18,7 @@ const videos = {
   "plated-fantasies": [["fV_Jrce0Wlg","Project film / 项目影像"]],
   "closet-x": [["7PBkRF7aY6c","Project film / 项目影像"]],
   "feeding-fear": [["bo7ichlhwmQ","Project film / 项目影像"]],
-  "cosmic-1001": [["vimeo:1185854585","Project video / 作品视频"]]
+  "cosmic-1001": []
 };
 const portfolioCounts = {"poopslaves":6,"plantievers-illusion":4,"value-machine":5,"fetorium":5,"plated-fantasies":4};
 const heroOverrides = {"vivid":"../assets/projects/vivid-cover-20261105.png","closet-x":"../assets/details/closet-x/gallery/outcome-01.jpg","community-feedback-vibe-coding":"../assets/details/community-feedback-vibe-coding/cover/cover-20261022.webp","cosmic-1001":"../assets/details/cosmic-1001/gallery/rio-exhibition.webp"};
@@ -67,6 +67,7 @@ if (!selectedProject) {
   const previous = projectCatalogue[(projectIndex - 1 + projectCatalogue.length) % projectCatalogue.length];
   const next = projectCatalogue[(projectIndex + 1) % projectCatalogue.length];
   const paper = papers[id];
+  const cosmicMediaRow = id === "cosmic-1001" ? `<section class="cosmic-media-pair" aria-label="COSMIC 1001 Rio exhibition photo and project video"><figure><img src="${hero}?v=cosmic-rio-media-row-20261209" alt="COSMIC 1001 exhibition display at ACM Multimedia 2026 in Rio de Janeiro" loading="lazy" decoding="async"><figcaption class="project-caption">Exhibition in Rio / 里约展览现场</figcaption></figure><figure><iframe src="https://player.vimeo.com/video/1185854585?app_id=122963" title="COSMIC 1001 project video" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><figcaption class="project-caption">Project video / 作品视频</figcaption></figure></section>` : "";
   document.title = `${title} — YUTONG CHEN Portfolio`;
   document.querySelector('meta[name="description"]').content = `${title}: ${description}`;
   main.innerHTML = `
@@ -78,8 +79,9 @@ if (!selectedProject) {
           <dl class="project-meta"><dt>Year</dt><dd>${escapeHtml(year)}</dd><dt>Format</dt><dd>${escapeHtml(format)}</dd><dt>Focus</dt><dd>${renderTags([focus])}</dd><dt>Fields</dt><dd>${renderTags(categories)}</dd></dl>
         </div>
       </header>
-      <figure class="project-hero ${paper ? "project-hero--contained" : ""} ${id === "cosmic-1001" ? "project-hero--cosmic" : ""}"><img src="${hero}?v=${id === "cosmic-1001" ? "cosmic-rio-selected-20261209" : "white-covers-20261027"}" alt="${id === "cosmic-1001" ? "COSMIC 1001 exhibition display at ACM Multimedia 2026 in Rio de Janeiro" : `${escapeHtml(title)} project image`}" fetchpriority="high" decoding="async"><figcaption class="project-caption">${id === "cosmic-1001" ? "COSMIC 1001 at the ACM Multimedia 2026 Interactive Art exhibition, Rio de Janeiro." : `${escapeHtml(title)} — project documentation.`}</figcaption></figure>
+      ${id === "cosmic-1001" ? "" : `<figure class="project-hero ${paper ? "project-hero--contained" : ""}"><img src="${hero}?v=white-covers-20261027" alt="${escapeHtml(title)} project image" fetchpriority="high" decoding="async"><figcaption class="project-caption">${escapeHtml(title)} — project documentation.</figcaption></figure>`}
       ${renderDetails(id)}
+      ${cosmicMediaRow}
       ${paper ? renderPaperMedia(paper, id) : ""}
       ${mixedMedia ? `<section class="project-media-grid" aria-label="${escapeHtml(title)} videos and documentation">${videos[id].map(([videoId,label]) => `<figure class="project-video"><iframe src="${videoId.startsWith("vimeo:") ? `https://player.vimeo.com/video/${videoId.slice(6)}` : `https://www.youtube-nocookie.com/embed/${videoId}`}" title="${escapeHtml(title)} — ${escapeHtml(label)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><figcaption class="project-caption">${escapeHtml(label)}</figcaption></figure>`).join("")}${gallery.map((src,index) => `<figure class="project-video"><img src="${src}" alt="${escapeHtml(title)} documentation ${index + 1}" loading="lazy"><figcaption class="project-caption">Project documentation ${String(index + 1).padStart(2,"0")}.</figcaption></figure>`).join("")}</section>` : videos[id] ? `<section class="project-videos project-videos--${Math.min(videos[id].length, 3)}" aria-label="${escapeHtml(title)} videos">${videos[id].map(([videoId,label]) => `<figure class="project-video"><iframe src="${videoId.startsWith("vimeo:") ? `https://player.vimeo.com/video/${videoId.slice(6)}` : `https://www.youtube-nocookie.com/embed/${videoId}`}" title="${escapeHtml(title)} — ${escapeHtml(label)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><figcaption class="project-caption">${escapeHtml(label)}</figcaption></figure>`).join("")}</section>` : ""}
       ${!mixedMedia && gallery.length ? `<section class="project-gallery ${id === "community-feedback-vibe-coding" ? "project-gallery--research" : "project-gallery--pair"}" aria-label="Project documentation">${gallery.map((src,index) => `<figure><img src="${src}" alt="${escapeHtml(title)} documentation ${index + 1}" loading="lazy"><figcaption class="project-caption">Project documentation ${String(index + 1).padStart(2,"0")}.</figcaption></figure>`).join("")}</section>` : ""}

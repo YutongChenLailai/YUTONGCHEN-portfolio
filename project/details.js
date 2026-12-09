@@ -1704,37 +1704,6 @@ window.portfolioDetails = {
         ],
         "title": "Exhibition contribution / 参展参与"
       },
-      {
-        "links": [
-          {
-            "href": "https://doi.org/10.1145/3767308.3838312",
-            "text": "Published paper / 正式论文 ↗"
-          }
-        ],
-        "paragraphs": [
-          {
-            "heading": true,
-            "lang": null,
-            "text": "COSMIC 1001: Engaging Future Speculation on Space Exploration with Generative AI"
-          },
-          {
-            "heading": false,
-            "lang": null,
-            "text": "Lingyu Peng, Yu Liang, Ying Zhang, Chang Ge, and Qingchuan Li. ACM Multimedia 2026. DOI: 10.1145/3767308.3838312."
-          },
-          {
-            "heading": false,
-            "lang": "en",
-            "text": "The published paper's author list does not include me; my contribution described here is participation in the exhibition."
-          },
-          {
-            "heading": false,
-            "lang": "zh-CN",
-            "text": "正式论文作者名单不含我的姓名；这里介绍的是我参与作品参展，不代表论文署名。"
-          }
-        ],
-        "title": "Project paper / 项目论文"
-      }
     ],
     "title": "COSMIC 1001"
   }
