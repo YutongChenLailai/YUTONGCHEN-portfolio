@@ -9,13 +9,14 @@ const projectKeywords = {
   "closet-x": "AI",
   "navigating-the-past": "AR",
   "vivid": "Co-creation",
+  "cosmic-1001": "Space exploration",
   "feeding-fear": "Fear",
   "drown-in-algae": "Ecology",
   "forbidden-hue": "Heritage"
 };
 const workProjects = window.portfolioProjects.map(([title, slug, description, format, year, focus, categories]) => ({
   title, slug, description, format, year, focus, categories, keyword: projectKeywords[slug] || focus || format,
-  image: slug === "vivid" ? "../assets/projects/vivid-cover-20261105.png" : `../assets/projects/${slug}.${slug === "closet-x" || slug === "drown-in-algae" ? "jpg" : "webp"}?v=white-covers-20261027`,
+  image: slug === "vivid" ? "../assets/projects/vivid-cover-20261105.png" : slug === "cosmic-1001" ? "../assets/projects/cosmic-1001/cover-live-interface.webp?v=cosmic-cover-20261209" : `../assets/projects/${slug}.${slug === "closet-x" || slug === "drown-in-algae" ? "jpg" : "webp"}?v=white-covers-20261027`,
   url: `../project/?id=${slug}`
 }));
 const filters = document.querySelector("#work-filters");

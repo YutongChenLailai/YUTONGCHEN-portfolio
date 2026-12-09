@@ -1,6 +1,7 @@
 const detailBase = "project/?id=";
 const projects = [
   ["VIVID", "vivid", "Revisiting community memories with AI.", "human–AI interaction · participatory design", "2026", "Human–AI co-creation", ["Design", "Research"]],
+  ["COSMIC 1001", "cosmic-1001", "A generative AI installation about space exploration futures, exhibited at ACM Multimedia 2026 in Rio de Janeiro.", "Interactive art · generative AI · space exploration", "2026", "Speculative futures · space exploration", ["Art", "Design"]],
   ["How Community Feedback Affects Vibe Coding Creative Processes", "community-feedback-vibe-coding", "A bounded workflow for turning community feedback into AI-mediated app revisions.", "HCI · vibe coding · community feedback", "2027", "Human–AI co-creation · collaborative iteration", ["Research"]],
   ["Sketches as Previews: How Humans Sketch Visual Representations for Videos", "sketches-as-previews", "How people turn videos into storyboard-style visual previews.", "HCI · visual representation · video previews", "2027", "Visual communication · collaborative evaluation", ["Research"]],
   ["PoopSlaves", "poopslaves", "Speculative VR system.", "VR · interaction · research", "2025", "Speculative systems", ["Design", "Research"]],
@@ -21,11 +22,14 @@ const grid = document.querySelector(".work-grid");
 if (grid) {
   projects.forEach(([title, slug, copy, medium, year], index) => {
     const card = document.createElement("a");
-    card.className = `project project-${index + 1}${slug === "sketches-as-previews" ? " project--contained" : ""}`;
+    card.className = `project project-${index + 1}${slug === "sketches-as-previews" ? " project--contained" : ""}${slug === "cosmic-1001" ? " project--cosmic-cover" : ""}`;
     card.href = detailBase + slug;
     const extension = slug === "closet-x" || slug === "drown-in-algae" ? "jpg" : "webp";
     const imageName = slug === "vivid" ? "vivid-cover-20261105.png" : slug === "community-feedback-vibe-coding" ? "community-feedback-vibe-coding-20261022.webp" : `${slug}.${extension}`;
-    card.innerHTML = `<img src="assets/projects/${imageName}?v=white-covers-20261027" alt="${title}" loading="${index < 3 ? "eager" : "lazy"}"><span class="meta"><strong>${title}</strong><span class="description">${copy}</span><span class="category">${medium}</span><span class="year">${year}</span></span>`;
+    const cover = slug === "cosmic-1001"
+      ? `<span class="cosmic-cover-mosaic" aria-hidden="true"><img src="assets/projects/cosmic-1001/cover-orbit-station.webp" alt="" loading="eager"><img src="assets/projects/cosmic-1001/cover-future-environment.webp" alt="" loading="eager"><img src="assets/projects/cosmic-1001/cover-live-interface.webp" alt="" loading="eager"></span>`
+      : `<img src="assets/projects/${imageName}?v=white-covers-20261027" alt="${title}" loading="${index < 3 ? "eager" : "lazy"}">`;
+    card.innerHTML = `${cover}<span class="meta"><strong>${title}</strong><span class="description">${copy}</span><span class="category">${medium}</span><span class="year">${year}</span></span>`;
     grid.append(card);
   });
 
