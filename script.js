@@ -35,33 +35,56 @@ if (grid) {
   });
 
   const columnCount = () => matchMedia("(max-width: 700px)").matches ? 2 : 3;
-  let laidOutColumns = 0;
+  let layoutSignature = "";
   const arrangeCards = () => {
     const count = columnCount();
-    if (count === laidOutColumns || !grid.clientWidth) return;
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-    const width = (grid.clientWidth - gap * (count - 1)) / count;
-    const heights = Array(count).fill(0);
-    const columns = Array.from({length:count}, () => {
-      const column = document.createElement("div");
-      column.className = "project-column";
-      return column;
-    });
-    const ratios = cards.map((_, index) => {
+    if (!grid.clientWidth) return;
+    const style = getComputedStyle(grid);
+    const gap = parseFloat(style.columnGap) || 0;
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    const width = (grid.clientWidth - padding - gap * (count - 1)) / count;
+    const heights = cards.map((_, index) => {
       switch (index % 6) {
-        case 1: return [5, 4];
-        case 2: case 4: return [1, 1];
-        case 3: return [3, 4];
-        default: return [4, 5];
+        case 1: return width * 4 / 5;
+        case 2: case 4: return width;
+        case 3: return width * 4 / 3;
+        default: return width * 5 / 4;
       }
     });
-    cards.forEach((card, index) => {
-      const target = heights.indexOf(Math.min(...heights));
-      columns[target].append(card);
-      heights[target] += width * ratios[index][1] / ratios[index][0] + gap;
+    let bestCuts = [];
+    let bestRange = Infinity;
+    let bestVariance = Infinity;
+    const searchCuts = (start, cuts) => {
+      if (cuts.length === count - 1) {
+        const bounds = [0, ...cuts, cards.length];
+        const totals = bounds.slice(1).map((end, i) =>
+          heights.slice(bounds[i], end).reduce((sum, height) => sum + height, 0) + gap * (end - bounds[i] - 1)
+        );
+        const range = Math.max(...totals) - Math.min(...totals);
+        const mean = totals.reduce((sum, value) => sum + value, 0) / count;
+        const variance = totals.reduce((sum, value) => sum + (value - mean) ** 2, 0);
+        if (range < bestRange || (range === bestRange && variance < bestVariance)) {
+          bestRange = range;
+          bestVariance = variance;
+          bestCuts = cuts;
+        }
+        return;
+      }
+      const lastCut = cards.length - (count - cuts.length - 1);
+      for (let end = start + 1; end <= lastCut; end++) searchCuts(end, [...cuts, end]);
+    };
+    searchCuts(0, []);
+    const signature = `${count}:${bestCuts.join(",")}`;
+    if (signature === layoutSignature) return;
+    const bounds = [0, ...bestCuts, cards.length];
+    const columns = bounds.slice(1).map((end, index) => {
+      const column = document.createElement("div");
+      column.className = "project-column";
+      cards.slice(bounds[index], end).forEach(card => column.append(card));
+      return column;
     });
     grid.replaceChildren(...columns);
-    laidOutColumns = count;
+    layoutSignature = signature;
   };
   arrangeCards();
   addEventListener("resize", arrangeCards);
