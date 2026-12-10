@@ -67,7 +67,7 @@ if (!selectedProject) {
   const previous = projectCatalogue[(projectIndex - 1 + projectCatalogue.length) % projectCatalogue.length];
   const next = projectCatalogue[(projectIndex + 1) % projectCatalogue.length];
   const paper = papers[id];
-  const cosmicMediaRow = id === "cosmic-1001" ? `<section class="cosmic-media-pair" aria-label="COSMIC 1001 Rio exhibition photo and project video"><figure><img src="${hero}?v=cosmic-rio-media-row-20261209" alt="COSMIC 1001 exhibition display at ACM Multimedia 2026 in Rio de Janeiro" loading="lazy" decoding="async"><figcaption class="project-caption">Exhibition in Rio / 里约展览现场</figcaption></figure><figure><iframe src="https://player.vimeo.com/video/1185854585?app_id=122963" title="COSMIC 1001 project video" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><figcaption class="project-caption">Project video / 作品视频</figcaption></figure></section>` : "";
+  const cosmicMediaRow = id === "cosmic-1001" ? `<section class="cosmic-media-pair" aria-label="COSMIC 1001 Rio exhibition photo and project video"><figure><img src="../assets/details/cosmic-1001/gallery/rio-exhibition-row.webp?v=fast-20261210" alt="COSMIC 1001 exhibition display at ACM Multimedia 2026 in Rio de Janeiro" loading="lazy" decoding="async"><figcaption class="project-caption">Exhibition in Rio / 里约展览现场</figcaption></figure><figure><div class="cosmic-video-frame"><button class="cosmic-video-launch" type="button" aria-label="Play COSMIC 1001 project video"><img src="../assets/projects/cosmic-1001/video-poster.webp?v=fast-20261210" alt="COSMIC 1001 video preview" loading="lazy" decoding="async"><span aria-hidden="true">▶</span></button></div><figcaption class="project-caption">Project video / 作品视频</figcaption></figure></section>` : "";
   document.title = `${title} — YUTONG CHEN Portfolio`;
   document.querySelector('meta[name="description"]').content = `${title}: ${description}`;
   main.innerHTML = `
@@ -88,6 +88,15 @@ if (!selectedProject) {
       ${portfolio.length ? `<section class="portfolio-series"><header><div><h2>Portfolio series</h2><p>Original full-resolution spreads</p></div><p>Drag or scroll horizontally / 左右滑动</p></header><div class="portfolio-rail" tabindex="0" aria-label="${escapeHtml(title)} portfolio images">${portfolio.map((src,index) => `<figure><img src="${src}" alt="${escapeHtml(title)} portfolio spread ${index + 1}" loading="lazy" draggable="false"><figcaption class="project-caption">${String(index + 1).padStart(2,"0")} / ${String(portfolio.length).padStart(2,"0")}</figcaption></figure>`).join("")}</div></section>` : ""}
       <nav class="project-nav" aria-label="Project navigation"><a href="?id=${previous[1]}">← ${escapeHtml(previous[0])}</a><a href="?id=${next[1]}">${escapeHtml(next[0])} →</a></nav>
     </article>`;
+
+  main.querySelector(".cosmic-video-launch")?.addEventListener("click", event => {
+    const frame = document.createElement("iframe");
+    frame.src = "https://player.vimeo.com/video/1185854585?app_id=122963";
+    frame.title = "COSMIC 1001 project video";
+    frame.allow = "autoplay; fullscreen; picture-in-picture";
+    frame.allowFullscreen = true;
+    event.currentTarget.replaceWith(frame);
+  }, {once:true});
 
   main.querySelectorAll(".project-nav a").forEach(link => {
     const label = link.textContent;
