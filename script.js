@@ -51,39 +51,62 @@ if (grid) {
         default: return width * 5 / 4;
       }
     });
-    let bestCuts = [];
-    let bestRange = Infinity;
-    let bestVariance = Infinity;
-    const searchCuts = (start, cuts) => {
-      if (cuts.length === count - 1) {
-        const bounds = [0, ...cuts, cards.length];
-        const totals = bounds.slice(1).map((end, i) =>
-          heights.slice(bounds[i], end).reduce((sum, height) => sum + height, 0) + gap * (end - bounds[i] - 1)
-        );
-        const range = Math.max(...totals) - Math.min(...totals);
-        const mean = totals.reduce((sum, value) => sum + value, 0) / count;
-        const variance = totals.reduce((sum, value) => sum + (value - mean) ** 2, 0);
-        if (range < bestRange || (range === bestRange && variance < bestVariance)) {
-          bestRange = range;
-          bestVariance = variance;
-          bestCuts = cuts;
-        }
-        return;
-      }
-      const lastCut = cards.length - (count - cuts.length - 1);
-      for (let end = start + 1; end <= lastCut; end++) searchCuts(end, [...cuts, end]);
+    const columns = Array.from({length:count}, () => []);
+    const total = column => column.reduce((sum, index) => sum + heights[index], 0) + gap * Math.max(0, column.length - 1);
+    const score = groups => {
+      const totals = groups.map(total);
+      const mean = totals.reduce((sum, value) => sum + value, 0) / count;
+      return [Math.max(...totals) - Math.min(...totals), totals.reduce((sum, value) => sum + (value - mean) ** 2, 0)];
     };
-    searchCuts(0, []);
-    const signature = `${count}:${bestCuts.join(",")}`;
+    const compare = (a, b) => a[0] - b[0] || a[1] - b[1];
+    [...cards.keys()].sort((a, b) => heights[b] - heights[a] || a - b).forEach(index => {
+      const target = columns.reduce((best, column, i) => total(column) < total(columns[best]) ? i : best, 0);
+      columns[target].push(index);
+    });
+    columns.forEach(column => column.sort((a, b) => a - b));
+    let improved = true;
+    while (improved) {
+      improved = false;
+      let bestScore = score(columns);
+      let bestMove = null;
+      for (let a = 0; a < count; a++) for (const index of columns[a]) {
+        if (columns[a].length <= 1) continue;
+        for (let b = 0; b < count; b++) if (a !== b) {
+          const candidate = columns.map(column => column.slice());
+          candidate[a] = candidate[a].filter(item => item !== index);
+          candidate[b].push(index);
+          const candidateScore = score(candidate);
+          if (compare(candidateScore, bestScore) < 0) { bestScore = candidateScore; bestMove = ["move", a, b, index]; }
+        }
+      }
+      for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) {
+        for (const first of columns[a]) for (const second of columns[b]) {
+          const candidate = columns.map(column => column.slice());
+          candidate[a] = candidate[a].map(item => item === first ? second : item);
+          candidate[b] = candidate[b].map(item => item === second ? first : item);
+          const candidateScore = score(candidate);
+          if (compare(candidateScore, bestScore) < 0) { bestScore = candidateScore; bestMove = ["swap", a, b, first, second]; }
+        }
+      }
+      if (bestMove) {
+        const [kind, a, b, first, second] = bestMove;
+        if (kind === "move") { columns[a] = columns[a].filter(item => item !== first); columns[b].push(first); }
+        else {
+          columns[a] = columns[a].map(item => item === first ? second : item);
+          columns[b] = columns[b].map(item => item === second ? first : item);
+        }
+        columns.forEach(column => column.sort((x, y) => x - y));
+        improved = true;
+      }
+    }
+    const signature = columns.map(column => column.join(",")).join("|");
     if (signature === layoutSignature) return;
-    const bounds = [0, ...bestCuts, cards.length];
-    const columns = bounds.slice(1).map((end, index) => {
+    grid.replaceChildren(...columns.map(indices => {
       const column = document.createElement("div");
       column.className = "project-column";
-      cards.slice(bounds[index], end).forEach(card => column.append(card));
+      indices.forEach(index => column.append(cards[index]));
       return column;
-    });
-    grid.replaceChildren(...columns);
+    }));
     layoutSignature = signature;
   };
   arrangeCards();
