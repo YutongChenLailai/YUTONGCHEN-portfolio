@@ -27,7 +27,7 @@ if (grid) {
     const extension = slug === "closet-x" || slug === "drown-in-algae" ? "jpg" : "webp";
     const imageName = slug === "vivid" ? "vivid-cover-20261105.png" : slug === "community-feedback-vibe-coding" ? "community-feedback-vibe-coding-20261022.webp" : `${slug}.${extension}`;
     const cover = slug === "cosmic-1001"
-      ? `<span class="cosmic-cover-mosaic" aria-hidden="true"><img src="assets/projects/cosmic-1001/cover-orbit-station.webp" alt="" loading="eager"><img src="assets/projects/cosmic-1001/cover-future-environment.webp" alt="" loading="eager"><img src="assets/projects/cosmic-1001/cover-live-interface.webp" alt="" loading="eager"></span>`
+      ? `<img src="assets/projects/cosmic-1001/cover-orbit-station.webp?v=single-cover-20261210" alt="${title}" loading="eager">`
       : `<img src="assets/projects/${imageName}?v=white-covers-20261027" alt="${title}" loading="${index < 3 ? "eager" : "lazy"}">`;
     card.innerHTML = `${cover}<span class="meta"><strong>${title}</strong><span class="description">${copy}</span><span class="category">${medium}</span><span class="year">${year}</span></span>`;
     grid.append(card);
