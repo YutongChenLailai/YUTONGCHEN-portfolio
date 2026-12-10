@@ -20,6 +20,7 @@ window.portfolioProjects = projects;
 
 const grid = document.querySelector(".work-grid");
 if (grid) {
+  const cards = [];
   projects.forEach(([title, slug, copy, medium, year], index) => {
     const card = document.createElement("a");
     card.className = `project project-${index + 1}${slug === "sketches-as-previews" ? " project--contained" : ""}${slug === "cosmic-1001" ? " project--cosmic-cover" : ""}`;
@@ -30,8 +31,40 @@ if (grid) {
       ? `<img src="assets/projects/cosmic-1001/cover-orbit-station.webp?v=single-cover-20261210" alt="${title}" loading="eager">`
       : `<img src="assets/projects/${imageName}?v=white-covers-20261027" alt="${title}" loading="${index < 3 ? "eager" : "lazy"}">`;
     card.innerHTML = `${cover}<span class="meta"><strong>${title}</strong><span class="description">${copy}</span><span class="category">${medium}</span><span class="year">${year}</span></span>`;
-    grid.append(card);
+    cards.push(card);
   });
+
+  const columnCount = () => matchMedia("(max-width: 700px)").matches ? 2 : 3;
+  let laidOutColumns = 0;
+  const arrangeCards = () => {
+    const count = columnCount();
+    if (count === laidOutColumns || !grid.clientWidth) return;
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const width = (grid.clientWidth - gap * (count - 1)) / count;
+    const heights = Array(count).fill(0);
+    const columns = Array.from({length:count}, () => {
+      const column = document.createElement("div");
+      column.className = "project-column";
+      return column;
+    });
+    const ratios = cards.map((_, index) => {
+      switch (index % 6) {
+        case 1: return [5, 4];
+        case 2: case 4: return [1, 1];
+        case 3: return [3, 4];
+        default: return [4, 5];
+      }
+    });
+    cards.forEach((card, index) => {
+      const target = heights.indexOf(Math.min(...heights));
+      columns[target].append(card);
+      heights[target] += width * ratios[index][1] / ratios[index][0] + gap;
+    });
+    grid.replaceChildren(...columns);
+    laidOutColumns = count;
+  };
+  arrangeCards();
+  addEventListener("resize", arrangeCards);
 
   let activeProject = null;
   let pointerAction = false;
