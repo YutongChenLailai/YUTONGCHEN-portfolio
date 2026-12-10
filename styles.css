@@ -23,7 +23,7 @@ a { color: inherit; text-decoration: none; }
 .project--contained { background:#fff; }
 .project--contained > img { object-fit:contain; padding:clamp(8px,1.8vw,24px); }
 .project--cosmic-cover { background:#05070d; }
-.cosmic-cover-mosaic { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1.1fr .9fr; gap:3px; overflow:hidden; background:#000; }
+.cosmic-cover-mosaic { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1.1fr .9fr; gap:3px; overflow:hidden; background:#fff; }
 .cosmic-cover-mosaic img { display:block; width:100%; height:100%; min-width:0; min-height:0; object-fit:cover; transition:transform 550ms var(--ease); }
 .cosmic-cover-mosaic img:first-child { grid-column:1 / -1; }
 .project:hover .cosmic-cover-mosaic img, .project:focus-visible .cosmic-cover-mosaic img { transform:scale(1.012); }
