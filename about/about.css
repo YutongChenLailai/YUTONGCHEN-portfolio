@@ -139,3 +139,10 @@
 @media(min-width:851px){.profile-name-copy{min-height:340px;display:flex;flex-direction:column}.profile-name-copy .about-biography-section{margin-top:auto;padding-top:16px}.about-name .profile-photo{height:340px!important;width:272px!important}}
 @media(min-width:851px){.about-name .profile-photo{align-self:end}}
 @media(min-width:851px){.about-name .profile-photo{width:208px!important;height:260px!important}}
+
+@media(max-width:700px){
+ .about-page{font-size:15px;line-height:1.45}
+ .about-page h1,.about-page h2{font-size:16px}
+ .about-page .about-cn,.about-page [lang="zh-CN"],.about-name h1 span,.about-name .profile-location,.about-contact dt,.about-contact dt span,.about-contact dd{font-size:14px!important}
+ .about-row{gap:6px}
+}

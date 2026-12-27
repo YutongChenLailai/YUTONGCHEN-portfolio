@@ -62,3 +62,21 @@ html, body, body * { cursor: none !important; }
 /* Research covers already include white padding; keep their original proportions. */
 img[src*="community-feedback-vibe-coding"][src*=".webp"],img[src*="sketches-as-previews"][src*=".webp"]{object-fit:contain!important;background:#fff!important}
 .project--contained>img{padding:0}
+
+/* Touch devices use native scrolling and taps. */
+@media (hover:none), (pointer:coarse) {
+  html,body,body *{cursor:auto!important}
+  .cursor{display:none!important}
+  html{scroll-behavior:auto}
+  .project:hover img{transform:none}
+  .project:active img{opacity:.9}
+}
+@media(max-width:700px){
+  .site-header{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
+  .site-header a{font-size:14px;letter-spacing:0}
+  .site-header nav{gap:14px}
+  .project img{transition:none}
+  .project .meta{display:block;position:absolute;inset:auto 0 0;width:100%;padding:22px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,.65));border:0;border-radius:0;box-shadow:none;backdrop-filter:none;color:#fff;opacity:1;transform:none}
+  .project .meta strong{display:block;font-size:12px;line-height:1.25;font-weight:500;overflow-wrap:anywhere}
+  .project .meta span{display:none}
+}

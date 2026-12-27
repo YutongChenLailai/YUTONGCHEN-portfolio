@@ -127,6 +127,7 @@ if (grid) {
     meta.style.top = `${Math.max(12, top)}px`;
   };
   grid.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
     const card = event.target.closest(".project");
     if (!card) return;
     activeProject?.classList.remove("is-active");
@@ -135,6 +136,7 @@ if (grid) {
     positionMeta(card, event.clientX, event.clientY);
   });
   grid.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
     if (activeProject) positionMeta(activeProject, event.clientX, event.clientY);
   });
   grid.addEventListener("pointerout", (event) => {
@@ -165,33 +167,6 @@ if (cursor && matchMedia("(pointer:fine)").matches) {
     cursor.classList.toggle("is-action", Boolean(event.target.closest("a,button,summary")));
   });
   document.documentElement.addEventListener("mouseleave", () => cursor.classList.remove("show"));
-} else if (cursor) {
-  const interactive = "a,button,summary,[role='button'],input,select,textarea,label[for]";
-  let touchActive = false;
-  let hideTimer = 0;
-
-  addEventListener("touchstart", event => {
-    const touch = event.touches[0];
-    if (!touch || !event.target.closest(interactive) || event.target.closest(".work-table")) return;
-    clearTimeout(hideTimer);
-    touchActive = true;
-    cursor.style.transform = `translate3d(${touch.clientX}px,${touch.clientY}px,0)`;
-    cursor.classList.add("show", "is-action", "is-touch");
-  }, {passive:true});
-
-  addEventListener("touchmove", event => {
-    const touch = event.touches[0];
-    if (!touchActive || !touch) return;
-    cursor.style.transform = `translate3d(${touch.clientX}px,${touch.clientY}px,0)`;
-  }, {passive:true});
-
-  const releaseTouch = () => {
-    if (!touchActive) return;
-    touchActive = false;
-    hideTimer = setTimeout(() => cursor.classList.remove("show", "is-action", "is-touch"), 90);
-  };
-  addEventListener("touchend", releaseTouch, {passive:true});
-  addEventListener("touchcancel", releaseTouch, {passive:true});
 }
 
 // Mouse users preview certificates on hover; native tap and keyboard toggles remain available.
